@@ -30,6 +30,7 @@
   --ok: #7fd0a1; --ok-soft: #173325; --warn: #f0b860; --warn-soft: #3a2a12; color-scheme: dark; }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* stop iOS inflating text in the wide PDF clone */
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; margin: 0; -webkit-tap-highlight-color: transparent; }
 .grid { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); height: 100vh; }
@@ -224,7 +225,7 @@ select.native { display: none; }
     </div>
     <button class="link" id="btnPrint" type="button">גיבוי: הדפסה רגילה</button>
     <button class="link" id="btnClear" type="button">ניקוי הטופס</button>
-    <p class="ver">גרסה 29.11 · 02:10</p>
+    <p class="ver">גרסה 29.11 · 02:25</p>
   </div></section>
 
 <section class="preview"><article class="sheet" id="sheet"></article></section>
@@ -412,6 +413,9 @@ async function buildPdf() {
   const host = document.createElement("div"); host.className = "pdf-host"; host.dir = "rtl";
   const clone = $("#sheet").cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pdf");
   host.appendChild(clone); document.body.appendChild(host);
+  // keep the page full width: if the text runs taller than A4, step the font down instead of shrinking the page
+  const maxH = 794 * 297 / 210; let fs = 12.6;
+  while (clone.offsetHeight > maxH && fs > 9) { fs -= 0.2; clone.style.fontSize = fs + "px"; }
   try {
     const canvas = await html2canvas(clone, { scale: 2.5, backgroundColor: "#ffffff", windowWidth: 1200 });
     const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
