@@ -138,19 +138,8 @@ select.native { display: none; }
   .grid { height: auto; }
   .grid { display: block; min-height: 0; }
   .preview { display: block !important; padding: 0; background: none; overflow: visible; }
-  .sheet { box-shadow: none; width: 100%; padding: 11mm 14mm; font-size: 12.4px; line-height: 1.5; }
-  .s-brand { font-size: 22px; }
-  .s-title { font-size: 19px; margin: 10px 0 3px; }
-  .s-rule { margin-bottom: 10px; }
-  .s-parties { font-size: 12.4px; margin-bottom: 8px; }
-  .s-details { grid-template-columns: max-content 1fr max-content 1fr; padding-block: 6px; margin-bottom: 8px; gap: 2px 14px; }
-  .sheet h3 { font-size: 14px; margin: 10px 0 3px; }
-  .sheet li { margin-bottom: 2px; }
-  .cost td { padding: 1px 0; }
-  .cost tr.sum td { padding-top: 3px; }
-  .cost tr.due td { font-size: 13px; }
-  .s-ok { margin-top: 10px !important; }
-  .s-close { font-size: 16px; margin-top: 12px; }
+  .sheet { box-shadow: none; width: 100%; padding: 12mm 14mm; font-size: 13.5px; }
+  .pb { break-before: page; padding-top: 4mm; }   /* page 1: details, service, costs. page 2: terms */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
@@ -287,14 +276,14 @@ function render() {
     <dt>מקום האירוע</dt><dd>${v(a.venue, "אולם, עיר")}</dd>
   </dl>
 
-  <h3>1. מה כולל השירות</h3>
+  <h3>מה כולל השירות</h3>
   <ul>
     <li><b>${a.eventType === "חתונה" ? `חבילה ${esc(a.pkg)}, ` : ""}${esc(b.service)} ${evFor}</b>: ${v(a.hours, "X")} שעות צילום.</li>
     <li>לפני האירוע תתקיים שיחת היכרות ותיאום ציפיות, כדי לוודא ש${role} מבינה בדיוק מה חשוב ללקוח/ה ושהתיעוד יותאם לכך.</li>
     <li>כל התכנים יימסרו תוך ${b.delivery} שעות מסיום האירוע, בגלריה דיגיטלית משותפת.</li>
   </ul>
 
-  <h3>2. עלויות</h3>
+  <h3>עלויות</h3>
   <table class="cost"><tbody>
     <tr><td>מחיר החבילה</td><td>${a.price ? money(num(a.price)) : todo("מחיר")}</td></tr>
     <tr><td>נסיעות</td><td>${num(a.travel) ? money(num(a.travel)) : "ללא עלות"}</td></tr>
@@ -303,10 +292,10 @@ function render() {
     <tr class="due"><td>יתרה לתשלום</td><td>${money(balance)}</td></tr>
   </tbody></table>
 
-  <h3>3. תנאי תשלום</h3>
+  <h3>תנאי תשלום</h3>
   <p>את יתרת התשלום יש להעביר ב${esc(b.payMethods)}, ${esc(b.payDue)}.</p>
 
-  <h3>4. תנאי השירות</h3>
+  <h3 class="pb">תנאי השירות</h3>
   <ul>
     <li><b>שריון התאריך:</b> התאריך נשמר לאחר תשלום מקדמה בסך ${money(b.deposit)}, שמקוזזת מהסכום הכולל. מרגע התשלום התאריך חסום ביומן ולא ניתן להציע אותו ללקוחות אחרים, ולכן המקדמה אינה מוחזרת בביטול, למעט במקרה של כוח עליון. אם הלקוח/ה דוחה את מועד האירוע, המקדמה תועבר לתאריך החדש בכפוף לזמינות.</li>
     <li><b>נסיעות:</b> לאירועים מחוץ ל${v(b.base, "אזור הבסיס")} תתווסף עלות נסיעה לפי המרחק וזמן הנסיעה. הסכום ייקבע מראש בתיאום עם הלקוח/ה.</li>
@@ -316,7 +305,7 @@ function render() {
     <li><b>פרסום:</b> ${brand} רשאית להשתמש בתכנים שצולמו באירוע לצורכי שיווק ותיק עבודות, לרבות באתר העסק, ברשתות החברתיות ובפלטפורמות נוספות.</li>
   </ul>
 
-  <h3>5. ביטולים והחזרים</h3>
+  <h3>ביטולים והחזרים</h3>
   <ul>
     <li>ביטול שייעשה פחות מ־${b.cDays} ימים לפני האירוע יחויב ב־${b.cPct}% מסך העסקה.</li>
     <li>ביטול שייעשה פחות מ־${b.cHours} שעות לפני האירוע יחויב בתשלום מלא, למעט במקרה של כוח עליון.</li>
