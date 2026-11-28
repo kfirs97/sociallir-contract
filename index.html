@@ -8,43 +8,83 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap">
 <style>
-/* Layout: short form on the right (RTL), live A4 sheet on the left; stacked on phones. */
+/* Layout: a calm form column (cards, chips, live summary) beside the live A4 sheet; on phones a bottom bar flips between form and sheet. */
 :root {
-  --bg: #f1eef2; --panel: #ffffff; --fg: #241c25; --muted: #6c6270; --line: #ddd5df;
-  --field: #faf8fb; --accent: #6b2f57; --accent-ink: #ffffff; --desk: #e4dfe6;
+  --bg: #f5f2f5; --panel: #ffffff; --fg: #241c25; --muted: #776d7a; --line: #e7e0e8;
+  --field: #f8f5f8; --accent: #7a3463; --accent-ink: #ffffff; --accent-soft: #f5e9f1; --desk: #ebe6ec;
+  --ok: #2f7a4f; --ok-soft: #e5f3ea; --warn: #9a5b00; --warn-soft: #fdf1dc;
   /* the sheet is a printed document: it stays paper-white in both themes on purpose */
   --paper: #fffefc; --ink: #1e1a1d; --ink-soft: #5d555b; --rule: #cfc6cc; --brand: #6b2f57;
   --todo: #fff1b8; --todo-ink: #6b4e00;
   --display: "Frank Ruhl Libre", "Times New Roman", serif;
   --body: "Assistant", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+  --r: 12px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #161219; --panel: #201a23; --fg: #eee8f0; --muted: #a69cab; --line: #3a3140;
-  --field: #1a151d; --accent: #dca3c8; --accent-ink: #1c1019; --desk: #0f0c11; color-scheme: dark; } }
+  --bg: #141016; --panel: #1e1920; --fg: #efe9f1; --muted: #a99fae; --line: #342c38;
+  --field: #18141a; --accent: #e0a6cc; --accent-ink: #22121d; --accent-soft: #3a2433; --desk: #0e0b10;
+  --ok: #7fd0a1; --ok-soft: #173325; --warn: #f0b860; --warn-soft: #3a2a12; color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #161219; --panel: #201a23; --fg: #eee8f0; --muted: #a69cab; --line: #3a3140;
-  --field: #1a151d; --accent: #dca3c8; --accent-ink: #1c1019; --desk: #0f0c11; color-scheme: dark; }
+  --bg: #141016; --panel: #1e1920; --fg: #efe9f1; --muted: #a99fae; --line: #342c38;
+  --field: #18141a; --accent: #e0a6cc; --accent-ink: #22121d; --accent-soft: #3a2433; --desk: #0e0b10;
+  --ok: #7fd0a1; --ok-soft: #173325; --warn: #f0b860; --warn-soft: #3a2a12; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; margin: 0; }
-.grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); min-height: 100vh; }
-.panel { background: var(--panel); border-inline-end: 1px solid var(--line); min-width: 0;
-  padding-block: 20px 32px; padding-left: 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); }
-.panel-in { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
-h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
-.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.f label { font-size: 13px; color: var(--muted); font-weight: 600; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; margin: 0; -webkit-tap-highlight-color: transparent; }
+.grid { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); height: 100vh; }
+.panel { background: var(--bg); min-width: 0; overflow-y: auto;
+  padding-block: 22px 32px; padding-left: 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+.panel-in { display: flex; flex-direction: column; gap: 14px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-inline: 4px; }
+.head h1 { font-family: var(--display); font-size: 26px; margin: 0; line-height: 1.1; }
+.head .mark { font-family: var(--display); color: var(--accent); font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
+.f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.f label, .f .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+.f label small { font-weight: 400; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-input, select { font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; width: 100%; min-width: 0; }
+input { font: inherit; font-size: 16px; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 0 12px; height: 46px; width: 100%; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+input:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--panel); }
+input.missing { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
 input[type="number"] { font-variant-numeric: tabular-nums; }
+.money { position: relative; }
+.money input { padding-inline-end: 30px; }
+.money::after { content: "₪"; position: absolute; inset-inline-end: 12px; bottom: 13px; color: var(--muted); pointer-events: none; }
+select.native { display: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.btn { font: inherit; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 11px 14px; font-weight: 700; font-size: 15px; }
-.link { font: inherit; cursor: pointer; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 13px; align-self: flex-start; padding: 0; }
-.status { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.5; }
-.status b { color: #a8361c; }
 
-.preview { background: var(--desk); min-width: 0; overflow-x: auto;
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: inherit; font-size: 14.5px; cursor: pointer; border: 1px solid var(--line); background: var(--field); color: var(--fg);
+  border-radius: 999px; padding: 8px 14px; min-height: 40px; transition: background .15s, border-color .15s, color .15s; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; gap: 3px; }
+.seg .chip { border: 0; border-radius: 9px; background: none; min-height: 38px; }
+.seg .chip[aria-checked="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+
+.totals { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center; }
+.totals div { display: flex; flex-direction: column; gap: 2px; }
+.totals span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.totals b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.totals .due b { color: var(--accent); font-size: 20px; }
+
+.status { margin: 0; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.status.todo-st { background: var(--warn-soft); color: var(--warn); }
+.status.ok-st { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.status button { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 2px 10px; }
+.actions { display: flex; flex-direction: column; gap: 8px; }
+.btn { font: inherit; cursor: pointer; border: 0; background: var(--accent); color: var(--accent-ink); border-radius: 14px; height: 52px; padding: 0 18px; font-weight: 700; font-size: 16px;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent); transition: transform .1s; }
+.btn:active { transform: scale(.98); }
+.btn.ghost { background: var(--panel); color: var(--fg); border: 1px solid var(--line); box-shadow: none; }
+.link { font: inherit; cursor: pointer; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 13px; align-self: center; padding: 4px; }
+.mbar { display: none; }
+
+.preview { background: var(--desk); min-width: 0; overflow: auto;
   padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; }
 
 /* ---------- the agreement sheet ---------- */
@@ -77,17 +117,24 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .s-close { font-family: var(--display); font-size: 20px; text-align: center; color: var(--brand); margin: 30px 0 0; }
 
 @media (max-width: 820px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
-  .panel { border: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .panel-in { position: static; }
-  .preview { padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .grid { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .panel { overflow: visible; padding-bottom: 110px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .preview { padding-bottom: 110px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  body[data-view="edit"] .preview, body[data-view="view"] .panel { display: none; }
+  .actions { display: none; }
+  .mbar { display: flex; gap: 8px; position: fixed; inset: auto 0 0; z-index: 5; background: color-mix(in srgb, var(--panel) 92%, transparent);
+    backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+    padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .mbar .btn { flex: 1; height: 48px; }
   .sheet { padding: 22px 18px; font-size: 14px; }
   .s-title { font-size: 21px; }
 }
 @media print {
   @page { size: A4; margin: 12mm; }
   body { background: #fff; }
-  .panel { display: none !important; }
+  .panel, .mbar { display: none !important; }
+  .grid { height: auto; }
   .grid { display: block; min-height: 0; }
   .preview { padding: 0; background: none; overflow: visible; }
   .sheet { box-shadow: none; width: 100%; padding: 0; font-size: 13.5px; }
@@ -97,36 +144,61 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 
 <main class="grid" dir="rtl" lang="he">
   <section class="panel"><div class="panel-in">
-    <h1>הסכם חדש</h1>
-    <div class="f"><label for="clientName">שם הלקוח/ה</label><input id="clientName" autocomplete="off"></div>
-    <div class="pair">
-      <div class="f"><label for="eventType">סוג האירוע</label>
-        <select id="eventType"><option>חתונה</option><option>חינה</option><option>בר/בת מצווה</option><option>ברית/בריתה</option>
-          <option>יום הולדת</option><option>אירוע עסקי</option><option>תוכן לעסק</option><option>אחר</option></select></div>
+    <div class="head"><h1>הסכם חדש</h1><span class="mark">SocialLir</span></div>
+
+    <div class="card">
+      <h2>הלקוח/ה</h2>
+      <div class="f"><label for="clientName">שם מלא</label><input id="clientName" autocomplete="off" placeholder="נועה כהן"></div>
+    </div>
+
+    <div class="card">
+      <h2>האירוע</h2>
+      <div class="f"><span class="lbl">סוג האירוע</span>
+        <select id="eventType" class="native"><option>חתונה</option><option>חינה</option><option>בר/בת מצווה</option><option>ברית/בריתה</option>
+          <option>יום הולדת</option><option>אירוע עסקי</option><option>תוכן לעסק</option><option>אחר</option></select>
+        <div class="chips" role="radiogroup" aria-label="סוג האירוע" data-for="eventType"></div></div>
       <div class="f" id="otherWrap" hidden><label for="eventOther">איזה אירוע?</label><input id="eventOther" placeholder="אירוסין"></div>
+      <div class="pair">
+        <div class="f"><label for="eventDate">תאריך</label><input id="eventDate" type="date"></div>
+        <div class="f"><label for="startTime">שעת התחלה</label><input id="startTime" type="time"></div>
+      </div>
+      <div class="f"><label for="venue">מקום האירוע</label><input id="venue" placeholder="אולם, עיר"></div>
+      <div class="f"><label for="prepPlace">מקום התארגנות <small>(לא חובה)</small></label><input id="prepPlace"></div>
     </div>
-    <div class="pair">
-      <div class="f"><label for="eventDate">תאריך האירוע</label><input id="eventDate" type="date"></div>
-      <div class="f"><label for="startTime">שעת התחלה</label><input id="startTime" type="time"></div>
+
+    <div class="card">
+      <h2>חבילה ותשלום</h2>
+      <div class="f" id="pkgWrap"><span class="lbl">חבילה</span>
+        <select id="pkg" class="native"><option>בסיסית</option><option selected>מורחבת</option></select>
+        <div class="seg" role="radiogroup" aria-label="חבילה" data-for="pkg"></div></div>
+      <div class="pair">
+        <div class="f"><label for="hours">שעות צילום</label><input id="hours" type="number" min="0" step="0.5" inputmode="decimal"></div>
+        <div class="f money"><label for="price">מחיר</label><input id="price" type="number" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="pair">
+        <div class="f money"><label for="travel">נסיעות</label><input id="travel" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div class="f money"><label for="deposit">מקדמה ששולמה</label><input id="deposit" type="number" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="totals" aria-live="polite">
+        <div><span>סה"כ</span><b id="sumTotal">0 ₪</b></div>
+        <div><span>מקדמה</span><b id="sumDep">0 ₪</b></div>
+        <div class="due"><span>יתרה</span><b id="sumDue">0 ₪</b></div>
+      </div>
     </div>
-    <div class="f"><label for="venue">מקום האירוע (אולם, עיר)</label><input id="venue"></div>
-    <div class="f"><label for="prepPlace">מקום התארגנות (לא חובה)</label><input id="prepPlace"></div>
-    <div class="pair">
-      <div class="f" id="pkgWrap"><label for="pkg">חבילה</label><select id="pkg"><option>בסיסית</option><option selected>מורחבת</option></select></div>
-      <div class="f"><label for="hours">שעות צילום</label><input id="hours" type="number" min="0" step="0.5"></div>
+
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="actions">
+      <button class="btn" data-act="pdf" type="button">הפקת PDF</button>
     </div>
-    <div class="pair">
-      <div class="f"><label for="price">מחיר (₪)</label><input id="price" type="number" min="0"></div>
-      <div class="f"><label for="travel">נסיעות (₪)</label><input id="travel" type="number" min="0" value="0"></div>
-    </div>
-    <div class="f"><label for="deposit">מקדמה ששולמה (₪)</label><input id="deposit" type="number" min="0"></div>
-    <p class="status" id="status"></p>
-    <button class="btn" id="btnPdf" type="button">הפקת PDF</button>
     <button class="link" id="btnClear" type="button">ניקוי הטופס</button>
   </div></section>
 
-  <section class="preview"><article class="sheet" id="sheet"></article></section>
+<section class="preview"><article class="sheet" id="sheet"></article></section>
 </main>
+<nav class="mbar">
+  <button class="btn ghost" id="btnView" type="button">צפייה בהסכם</button>
+  <button class="btn" data-act="pdf" type="button">הפקת PDF</button>
+</nav>
 
 <script>
 /* ===== Fixed business details: edit here once ===== */
@@ -246,9 +318,45 @@ function render() {
   <div class="s-close">${esc(b.closing)}</div>`;
 
   $("#otherWrap").hidden = a.eventType !== "אחר";
-  const missing = $("#sheet").querySelectorAll(".todo").length;
-  $("#status").innerHTML = missing ? `<b>חסרים ${missing} פרטים</b> (מסומנים בצהוב בהסכם)` : "הכל מולא. אפשר להפיק PDF.";
+  $("#sumTotal").textContent = money(total); $("#sumDep").textContent = money(num(a.deposit)); $("#sumDue").textContent = money(balance);
+  syncChips();
+
+  const need = REQUIRED.filter(([k]) => !(k === "eventOther" && a.eventType !== "אחר") && !a[k]);
+  document.querySelectorAll("input.missing").forEach(el => el.classList.remove("missing"));
+  need.forEach(([k]) => $("#" + k).classList.add("missing"));
+  const st = $("#status");
+  st.className = "status " + (need.length ? "todo-st" : "ok-st");
+  st.innerHTML = need.length ? `חסר עוד: ${need.map(([k, l]) => `<button type="button" data-focus="${k}">${l}</button>`).join("")}` : "✓ הכל מולא, אפשר להפיק PDF";
 }
+
+const REQUIRED = [["clientName", "שם"], ["eventOther", "סוג האירוע"], ["eventDate", "תאריך"], ["startTime", "שעה"], ["venue", "מקום"], ["hours", "שעות"], ["price", "מחיר"]];
+
+// chips mirror the hidden <select>s
+document.querySelectorAll("[data-for]").forEach(g => {
+  const sel = $("#" + g.dataset.for);
+  g.innerHTML = [...sel.options].map(o => `<button type="button" class="chip" role="radio" data-v="${esc(o.value)}">${esc(o.value)}</button>`).join("");
+  g.addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    sel.value = c.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    if (c.dataset.v === "אחר") setTimeout(() => $("#eventOther").focus(), 0);
+  });
+});
+function syncChips() {
+  document.querySelectorAll("[data-for]").forEach(g => {
+    const val = $("#" + g.dataset.for).value;
+    g.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-checked", c.dataset.v === val));
+  });
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-focus]");
+  if (f) { setView("edit"); const el = $("#" + f.dataset.focus); el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); }
+});
+
+function setView(v) {
+  document.body.dataset.view = v; $("#btnView").textContent = v === "edit" ? "צפייה בהסכם" : "חזרה לעריכה"; window.scrollTo(0, 0);
+}
+$("#btnView").addEventListener("click", () => setView(document.body.dataset.view === "edit" ? "view" : "edit"));
+setView("edit");
 
 $("#pkg").addEventListener("change", applyPrice);
 $("#eventType").addEventListener("change", applyPrice);
@@ -257,17 +365,17 @@ document.addEventListener("change", render);
 
 $("#btnClear").addEventListener("click", () => {
   FIELDS.forEach(k => { const el = $("#" + k); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; });
-  $("#travel").value = 0; $("#deposit").value = BIZ.deposit; $("#pkg").value = "מורחבת"; applyPrice(); render(); $("#clientName").focus();
+  $("#travel").value = 0; $("#deposit").value = BIZ.deposit; $("#pkg").value = "מורחבת"; applyPrice(); render(); setView("edit"); $("#clientName").focus();
 });
 
 const embedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
-$("#btnPdf").addEventListener("click", () => {
-  if (embedded) { $("#status").textContent = "בתצוגה הזו אי אפשר להפיק PDF. פתחו את הקובץ index.html בדפדפן."; return; }
+document.querySelectorAll('[data-act="pdf"]').forEach(b => b.addEventListener("click", () => {
+  if (embedded) { const st = $("#status"); st.className = "status todo-st"; st.textContent = "בתצוגה הזו אי אפשר להפיק PDF. פתחו את הקישור kfirs97.github.io/sociallir-contract"; return; }
   const name = read().clientName;
   document.title = name ? `הסכם צילום - ${name}` : "הסכם צילום";   // becomes the PDF file name
   window.print();
   setTimeout(() => (document.title = "מחולל הסכמי צילום"), 1000);
-});
+}));
 
 $("#deposit").value = BIZ.deposit;
 applyPrice();
