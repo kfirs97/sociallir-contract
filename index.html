@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>מחולל הסכמי צילום</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap">
+<style>
+/* Layout: short form on the right (RTL), live A4 sheet on the left; stacked on phones. */
+:root {
+  --bg: #f1eef2; --panel: #ffffff; --fg: #241c25; --muted: #6c6270; --line: #ddd5df;
+  --field: #faf8fb; --accent: #6b2f57; --accent-ink: #ffffff; --desk: #e4dfe6;
+  /* the sheet is a printed document: it stays paper-white in both themes on purpose */
+  --paper: #fffefc; --ink: #1e1a1d; --ink-soft: #5d555b; --rule: #cfc6cc; --brand: #6b2f57;
+  --todo: #fff1b8; --todo-ink: #6b4e00;
+  --display: "Frank Ruhl Libre", "Times New Roman", serif;
+  --body: "Assistant", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161219; --panel: #201a23; --fg: #eee8f0; --muted: #a69cab; --line: #3a3140;
+  --field: #1a151d; --accent: #dca3c8; --accent-ink: #1c1019; --desk: #0f0c11; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #161219; --panel: #201a23; --fg: #eee8f0; --muted: #a69cab; --line: #3a3140;
+  --field: #1a151d; --accent: #dca3c8; --accent-ink: #1c1019; --desk: #0f0c11; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; margin: 0; }
+.grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); min-height: 100vh; }
+.panel { background: var(--panel); border-inline-end: 1px solid var(--line); min-width: 0;
+  padding-block: 20px 32px; padding-left: 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+.panel-in { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.f label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input, select { font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; width: 100%; min-width: 0; }
+input[type="number"] { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn { font: inherit; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 11px 14px; font-weight: 700; font-size: 15px; }
+.link { font: inherit; cursor: pointer; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 13px; align-self: flex-start; padding: 0; }
+.status { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.5; }
+.status b { color: #a8361c; }
+
+.preview { background: var(--desk); min-width: 0; overflow-x: auto;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; }
+
+/* ---------- the agreement sheet ---------- */
+.sheet { background: var(--paper); color: var(--ink); width: min(100%, 210mm); margin: 0 auto; padding: 15mm;
+  box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 12px 32px rgb(0 0 0 / .12); font-family: var(--body); font-size: 14.5px; line-height: 1.65; }
+.sheet .todo { background: var(--todo); color: var(--todo-ink); border-radius: 3px; padding: 0 4px; font-weight: 600; }
+.s-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.s-brand { font-family: var(--display); font-size: 26px; font-weight: 700; color: var(--brand); line-height: 1.1; }
+.s-brand small { display: block; font-family: var(--body); font-size: 12.5px; font-weight: 400; color: var(--ink-soft); margin-top: 4px; }
+.s-meta { text-align: left; font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.s-title { font-family: var(--display); font-size: 25px; font-weight: 700; margin: 18px 0 4px; text-wrap: balance; line-height: 1.25; }
+.s-rule { height: 2px; background: var(--brand); width: 64px; margin: 0 0 18px; }
+.s-parties { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 14px; }
+.s-details { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; border-block: 1px solid var(--rule); padding-block: 10px; margin: 0 0 18px; }
+.s-details dt { color: var(--ink-soft); }
+.s-details dd { margin: 0; font-weight: 600; }
+.sheet h3 { font-family: var(--display); font-size: 17px; font-weight: 700; margin: 18px 0 6px; break-after: avoid; }
+.sheet ul { margin: 0; padding-inline-start: 20px; }
+.sheet li { margin-bottom: 4px; break-inside: avoid; }
+.sheet p { margin: 0 0 6px; }
+.cost { width: 100%; max-width: 380px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cost td { padding: 3px 0; }
+.cost td:last-child { text-align: left; white-space: nowrap; }
+.cost tr.sum td { border-top: 1px solid var(--ink); font-weight: 700; padding-top: 6px; }
+.cost tr.due td { font-weight: 700; font-size: 16px; }
+.cost .soft td { color: var(--ink-soft); }
+.sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 56px; break-inside: avoid; }
+.sig { border-top: 1px solid var(--ink); padding-top: 6px; font-size: 13px; color: var(--ink-soft); }
+.sig b { color: var(--ink); display: block; }
+.s-close { font-family: var(--display); font-size: 20px; text-align: center; color: var(--brand); margin: 30px 0 0; }
+
+@media (max-width: 820px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .panel { border: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .panel-in { position: static; }
+  .preview { padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .sheet { padding: 22px 18px; font-size: 14px; }
+  .s-title { font-size: 21px; }
+}
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { background: #fff; }
+  .panel { display: none !important; }
+  .grid { display: block; min-height: 0; }
+  .preview { padding: 0; background: none; overflow: visible; }
+  .sheet { box-shadow: none; width: 100%; padding: 0; font-size: 13.5px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+
+<main class="grid" dir="rtl" lang="he">
+  <section class="panel"><div class="panel-in">
+    <h1>הסכם חדש</h1>
+    <div class="f"><label for="clientName">שם הלקוח/ה</label><input id="clientName" autocomplete="off"></div>
+    <div class="pair">
+      <div class="f"><label for="eventType">סוג האירוע</label>
+        <select id="eventType"><option>חתונה</option><option>חינה</option><option>בר/בת מצווה</option><option>ברית/בריתה</option>
+          <option>יום הולדת</option><option>אירוע עסקי</option><option>תוכן לעסק</option><option>אחר</option></select></div>
+      <div class="f" id="otherWrap" hidden><label for="eventOther">איזה אירוע?</label><input id="eventOther" placeholder="אירוסין"></div>
+    </div>
+    <div class="pair">
+      <div class="f"><label for="eventDate">תאריך האירוע</label><input id="eventDate" type="date"></div>
+      <div class="f"><label for="startTime">שעת התחלה</label><input id="startTime" type="time"></div>
+    </div>
+    <div class="f"><label for="venue">מקום האירוע (אולם, עיר)</label><input id="venue"></div>
+    <div class="f"><label for="prepPlace">מקום התארגנות (לא חובה)</label><input id="prepPlace"></div>
+    <div class="pair">
+      <div class="f" id="pkgWrap"><label for="pkg">חבילה</label><select id="pkg"><option>בסיסית</option><option selected>מורחבת</option></select></div>
+      <div class="f"><label for="hours">שעות צילום</label><input id="hours" type="number" min="0" step="0.5"></div>
+    </div>
+    <div class="pair">
+      <div class="f"><label for="price">מחיר (₪)</label><input id="price" type="number" min="0"></div>
+      <div class="f"><label for="travel">נסיעות (₪)</label><input id="travel" type="number" min="0" value="0"></div>
+    </div>
+    <div class="f"><label for="deposit">מקדמה ששולמה (₪)</label><input id="deposit" type="number" min="0"></div>
+    <p class="status" id="status"></p>
+    <button class="btn" id="btnPdf" type="button">הפקת PDF</button>
+    <button class="link" id="btnClear" type="button">ניקוי הטופס</button>
+  </div></section>
+
+  <section class="preview"><article class="sheet" id="sheet"></article></section>
+</main>
+
+<script>
+/* ===== Fixed business details: edit here once ===== */
+const BIZ = {
+  brand: "SocialLir",   // שם העסק / המותג
+  owner: "לירון ג׳אדידי", // שם בעלת העסק
+  bizId: "",            // עוסק מורשה / פטור
+  phone: "052-6022030",
+  social: "@socialir",  // אינסטגרם
+  role: "הצלמת",
+  service: "צילום סושיאל",
+  bsd: true,
+  deposit: 200, delivery: 72, keepDays: 7,
+  base: "ראשון לציון",  // אזור ללא תוספת נסיעות
+  payMethods: "מזומן, ביט, פייבוקס או העברה בנקאית",
+  payDue: "עד יום לפני האירוע, ולכל המאוחר ביום האירוע עצמו",
+  cDays: 30, cPct: 30, cHours: 72,
+  closing: "תודה שבחרתם בי ♡",
+  // מחירון: שעות ומחיר לכל סוג אירוע. רק לחתונה יש חבילה בסיסית ומורחבת. מה שלא מופיע כאן ממלאים ידנית בטופס.
+  prices: {
+    "חתונה": { "בסיסית": {}, "מורחבת": {} },
+    "חינה": { hours: 4, price: 1500 }
+  }
+};
+
+const $ = s => document.querySelector(s);
+const FIELDS = ["clientName", "eventType", "eventOther", "eventDate", "startTime", "venue", "prepPlace", "pkg", "hours", "price", "travel", "deposit"];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const todo = ph => `<span class="todo">${ph}</span>`;
+const v = (x, ph) => (String(x ?? "").trim() ? esc(x) : todo(ph));
+const num = x => Number(x) || 0;
+const money = n => `${Math.round(n).toLocaleString("he-IL")} ₪`;
+function fmtDate(iso, withDay) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const s = `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y}`;
+  return withDay ? `${new Date(y, m - 1, d).toLocaleDateString("he-IL", { weekday: "long" })}, ${s}` : s;
+}
+const todayIso = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const EVENT_FOR = { "חתונה": "לחתונה", "חינה": "לחינה", "בר/בת מצווה": "לבר/בת מצווה", "ברית/בריתה": "לברית/בריתה",
+  "יום הולדת": "ליום הולדת", "אירוע עסקי": "לאירוע עסקי", "תוכן לעסק": "ליצירת תוכן לעסק" };
+
+// fill hours + price from the price list whenever event type or tier changes
+function applyPrice() {
+  const ev = $("#eventType").value, hasTiers = ev === "חתונה";
+  $("#pkgWrap").hidden = !hasTiers;
+  let p = BIZ.prices[ev] || {};
+  if (hasTiers) p = p[$("#pkg").value] || {};
+  $("#hours").value = p.hours ?? ""; $("#price").value = p.price ?? "";
+}
+
+function read() { const a = {}; FIELDS.forEach(k => (a[k] = $("#" + k).value.trim())); return a; }
+
+function render() {
+  const a = read(), b = BIZ;
+  const brand = v(b.brand, "שם העסק"), role = esc(b.role), owner = b.owner ? esc(b.owner) : brand;
+  const evFor = a.eventType === "אחר" ? (a.eventOther ? "ל" + esc(a.eventOther) : todo("לאיזה אירוע")) : EVENT_FOR[a.eventType];
+  const total = num(a.price) + num(a.travel), balance = total - num(a.deposit);
+
+  $("#sheet").innerHTML = `
+  <div class="s-top">
+    <div class="s-brand">${brand}
+      <small>${[b.owner && esc(b.owner), b.bizId && "ע.מ. " + esc(b.bizId), b.phone && esc(b.phone), b.social && esc(b.social)].filter(Boolean).join(" · ")}</small></div>
+    <div class="s-meta">${b.bsd ? "<div>בס\"ד</div>" : ""}תאריך: ${fmtDate(todayIso())}</div>
+  </div>
+  <h2 class="s-title">הסכם למתן שירותי ${esc(b.service)} ${evFor}</h2>
+  <div class="s-rule"></div>
+  <p class="s-parties">ההסכם נערך בין ${brand} (להלן: "${role}") לבין ${v(a.clientName, "שם הלקוח/ה")} (להלן: "הלקוח/ה").</p>
+  <dl class="s-details">
+    <dt>שם הלקוח/ה</dt><dd>${v(a.clientName, "שם")}</dd>
+    <dt>תאריך האירוע</dt><dd>${a.eventDate ? fmtDate(a.eventDate, true) : todo("תאריך")}</dd>
+    <dt>תחילת הצילום</dt><dd>${v(a.startTime, "שעה")}</dd>
+    ${a.prepPlace ? `<dt>מקום התארגנות</dt><dd>${esc(a.prepPlace)}</dd>` : ""}
+    <dt>מקום האירוע</dt><dd>${v(a.venue, "אולם, עיר")}</dd>
+  </dl>
+
+  <h3>1. מה כולל השירות</h3>
+  <ul>
+    <li><b>${a.eventType === "חתונה" ? `חבילה ${esc(a.pkg)}, ` : ""}${esc(b.service)} ${evFor}</b>: ${v(a.hours, "X")} שעות צילום.</li>
+    <li>לפני האירוע תתקיים שיחת היכרות ותיאום ציפיות, כדי לוודא ש${role} מבינה בדיוק מה חשוב ללקוח/ה ושהתיעוד יותאם לכך.</li>
+    <li>כל התכנים יימסרו תוך ${b.delivery} שעות מסיום האירוע, בגלריה דיגיטלית משותפת.</li>
+  </ul>
+
+  <h3>2. עלויות</h3>
+  <table class="cost"><tbody>
+    <tr><td>מחיר החבילה</td><td>${a.price ? money(num(a.price)) : todo("מחיר")}</td></tr>
+    <tr><td>נסיעות</td><td>${num(a.travel) ? money(num(a.travel)) : "ללא עלות"}</td></tr>
+    <tr class="sum"><td>סה"כ לתשלום</td><td>${money(total)}</td></tr>
+    <tr class="soft"><td>מקדמה ששולמה</td><td>${money(num(a.deposit))}</td></tr>
+    <tr class="due"><td>יתרה לתשלום</td><td>${money(balance)}</td></tr>
+  </tbody></table>
+
+  <h3>3. תנאי תשלום</h3>
+  <p>את יתרת התשלום יש להעביר ב${esc(b.payMethods)}, ${esc(b.payDue)}.</p>
+
+  <h3>4. תנאי השירות</h3>
+  <ul>
+    <li><b>שריון התאריך:</b> התאריך נשמר לאחר תשלום מקדמה בסך ${money(b.deposit)}, שמקוזזת מהסכום הכולל. מרגע התשלום התאריך חסום ביומן ולא ניתן להציע אותו ללקוחות אחרים, ולכן המקדמה אינה מוחזרת בביטול, למעט במקרה של כוח עליון. אם הלקוח/ה דוחה את מועד האירוע, המקדמה תועבר לתאריך החדש בכפוף לזמינות.</li>
+    <li><b>נסיעות:</b> לאירועים מחוץ ל${v(b.base, "אזור הבסיס")} תתווסף עלות נסיעה לפי המרחק וזמן הנסיעה. הסכום ייקבע מראש בתיאום עם הלקוח/ה.</li>
+    <li><b>זמני צילום:</b> הצילום מתחיל בשעה שנקבעה מראש. עיכוב מצד הלקוח/ה אינו מאריך את זמן הצילום.</li>
+    <li><b>מסירה ושמירה:</b> הגלריה תהיה זמינה להורדה ${b.keepDays} ימים ממועד המסירה. הורדת התכנים ושמירתם הן באחריות הלקוח/ה, ולאחר מכן לא ניתן יהיה לשחזר אותם. עיכוב בתשלום יגרום לעיכוב מקביל במסירת התכנים.</li>
+    <li><b>שימוש בתכנים:</b> התכנים (תמונות, סרטונים וקטעי וידאו, גולמיים וערוכים) נמסרים לשימוש אישי של הלקוח/ה בלבד ואינם ניתנים להעברה. אין להעתיק, להפיץ, לשנות או לערוך אותם, ואין להעבירם לגורם אחר לצורך עריכה או פרסום בשמו, ללא אישור מראש ובכתב מ${owner}.</li>
+    <li><b>פרסום:</b> ${brand} רשאית להשתמש בתכנים שצולמו באירוע לצורכי שיווק ותיק עבודות, לרבות באתר העסק, ברשתות החברתיות ובפלטפורמות נוספות.</li>
+  </ul>
+
+  <h3>5. ביטולים והחזרים</h3>
+  <ul>
+    <li>ביטול שייעשה פחות מ־${b.cDays} ימים לפני האירוע יחויב ב־${b.cPct}% מסך העסקה.</li>
+    <li>ביטול שייעשה פחות מ־${b.cHours} שעות לפני האירוע יחויב בתשלום מלא, למעט במקרה של כוח עליון.</li>
+    <li>במקרה חריג של ביטול מצד ${role}, הלקוח/ה יקבל/תקבל החזר מלא של כל הסכומים ששולמו, כולל המקדמה. ${role} תעשה מאמץ סביר למצוא צלם/ת מחליף/ה ברמה דומה, אך אינה מתחייבת להצלחה או לזמינות, ולא תישא באחריות לנזק עקיף או להפסד כספי שנגרם עקב הביטול.</li>
+  </ul>
+
+  <p style="margin-top:18px">חתימה על הסכם זה ותשלום המקדמה מהווים אישור לכל התנאים המפורטים בו.</p>
+  <div class="sigs">
+    <div class="sig"><b>${owner}</b>${role}</div>
+    <div class="sig"><b>${v(a.clientName, "שם הלקוח/ה")}</b>הלקוח/ה · תאריך: ________</div>
+  </div>
+  <div class="s-close">${esc(b.closing)}</div>`;
+
+  $("#otherWrap").hidden = a.eventType !== "אחר";
+  const missing = $("#sheet").querySelectorAll(".todo").length;
+  $("#status").innerHTML = missing ? `<b>חסרים ${missing} פרטים</b> (מסומנים בצהוב בהסכם)` : "הכל מולא. אפשר להפיק PDF.";
+}
+
+$("#pkg").addEventListener("change", applyPrice);
+$("#eventType").addEventListener("change", applyPrice);
+document.addEventListener("input", render);
+document.addEventListener("change", render);
+
+$("#btnClear").addEventListener("click", () => {
+  FIELDS.forEach(k => { const el = $("#" + k); el.value = el.tagName === "SELECT" ? el.options[0].value : ""; });
+  $("#travel").value = 0; $("#deposit").value = BIZ.deposit; $("#pkg").value = "מורחבת"; applyPrice(); render(); $("#clientName").focus();
+});
+
+const embedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
+$("#btnPdf").addEventListener("click", () => {
+  if (embedded) { $("#status").textContent = "בתצוגה הזו אי אפשר להפיק PDF. פתחו את הקובץ index.html בדפדפן."; return; }
+  const name = read().clientName;
+  document.title = name ? `הסכם צילום - ${name}` : "הסכם צילום";   // becomes the PDF file name
+  window.print();
+  setTimeout(() => (document.title = "מחולל הסכמי צילום"), 1000);
+});
+
+$("#deposit").value = BIZ.deposit;
+applyPrice();
+render();
+</script>
