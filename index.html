@@ -103,7 +103,9 @@ select.native { display: none; }
 .s-details dt { color: var(--ink-soft); }
 .s-details dd { margin: 0; font-weight: 600; }
 .sheet h3 { font-family: var(--display); font-size: 17px; font-weight: 700; margin: 18px 0 6px; break-after: avoid; }
-.sheet ul { margin: 0; padding-inline-start: 20px; }
+.sheet ul { margin: 0; padding: 0; list-style: none; }
+.sheet li { position: relative; padding-right: 18px; }
+.sheet li::before { content: "•"; position: absolute; right: 4px; top: 0; }
 .sheet li { margin-bottom: 4px; break-inside: avoid; }
 .sheet p { margin: 0 0 6px; }
 .cost { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule); border-radius: 6px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
@@ -157,6 +159,19 @@ select.native { display: none; }
   .s-close { font-size: 16px; margin-top: 8px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* the generated PDF renders this clone at A4 width (794px = 210mm at 96dpi) */
+.pdf-host { position: fixed; top: 0; left: -10000px; }
+.sheet.pdf { width: 794px; margin: 0; padding: 38px 52px; box-shadow: none; background: #fff; font-size: 12.6px; line-height: 1.5; }
+.pdf .s-brand { font-size: 24px; }
+.pdf .s-title { font-size: 22px; margin: 12px 0 4px; }
+.pdf .s-details { padding-block: 7px; margin-bottom: 10px; }
+.pdf h3 { margin: 12px 0 4px; }
+.pdf li { margin-bottom: 2px; }
+.pdf .cost { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pdf .cost div:nth-child(n+4) { border-top: 0; }
+.pdf .cost div:nth-child(4) { border-inline-start: 1px solid var(--rule); }
+.pdf .s-close { margin-top: 16px; }
+.btn[disabled] { opacity: .6; cursor: progress; }
 </style>
 
 <main class="grid" dir="rtl" lang="he">
@@ -207,8 +222,9 @@ select.native { display: none; }
     <div class="actions">
       <button class="btn" data-act="pdf" type="button">הפקת PDF</button>
     </div>
+    <button class="link" id="btnPrint" type="button">גיבוי: הדפסה רגילה</button>
     <button class="link" id="btnClear" type="button">ניקוי הטופס</button>
-    <p class="ver">גרסה 29.11 · 01:50</p>
+    <p class="ver">גרסה 29.11 · 02:10</p>
   </div></section>
 
 <section class="preview"><article class="sheet" id="sheet"></article></section>
@@ -218,6 +234,8 @@ select.native { display: none; }
   <button class="btn" data-act="pdf" type="button">הפקת PDF</button>
 </nav>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 /* ===== Fixed business details: edit here once ===== */
 const BIZ = {
@@ -278,7 +296,7 @@ function render() {
   $("#sheet").innerHTML = `
   <div class="s-top">
     <div class="s-brand">${brand}
-      <small>${[b.owner && esc(b.owner), b.bizId && "ע.מ. " + esc(b.bizId), b.phone && esc(b.phone), b.social && esc(b.social)].filter(Boolean).join(" · ")}</small></div>
+      <small>${[b.owner && esc(b.owner), b.bizId && "ע.מ. " + esc(b.bizId), b.phone && esc(b.phone), b.social && `<span dir="ltr" style="unicode-bidi: isolate">${esc(b.social)}</span>`].filter(Boolean).join(" · ")}</small></div>
     <div class="s-meta">${b.bsd ? "<div>בס\"ד</div>" : ""}תאריך: ${fmtDate(todayIso())}</div>
   </div>
   <h2 class="s-title">הסכם למתן שירותי ${esc(b.service)} ${evFor}</h2>
@@ -382,12 +400,58 @@ $("#btnClear").addEventListener("click", () => {
 });
 
 const embedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
-document.querySelectorAll('[data-act="pdf"]').forEach(b => b.addEventListener("click", () => {
-  if (embedded) { const st = $("#status"); st.className = "status todo-st"; st.textContent = "בתצוגה הזו אי אפשר להפיק PDF. פתחו את הקישור kfirs97.github.io/sociallir-contract"; return; }
+const isPhone = matchMedia("(pointer: coarse)").matches;
+const pdfBtns = document.querySelectorAll('[data-act="pdf"]');
+let readyFile = null;   // built PDF waiting for a second tap when the phone refused to share right away
+
+function say(msg, ok) { const st = $("#status"); st.className = "status " + (ok ? "ok-st" : "todo-st"); st.textContent = msg; }
+function setBtns(text, busy) { pdfBtns.forEach(b => { b.textContent = text; b.disabled = !!busy; }); }
+
+async function buildPdf() {
+  await document.fonts.ready;
+  const host = document.createElement("div"); host.className = "pdf-host"; host.dir = "rtl";
+  const clone = $("#sheet").cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pdf");
+  host.appendChild(clone); document.body.appendChild(host);
+  try {
+    const canvas = await html2canvas(clone, { scale: 2.5, backgroundColor: "#ffffff", windowWidth: 1200 });
+    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const W = 210, H = 297; let w = W, h = canvas.height * W / canvas.width;
+    if (h > H) { w = W * H / h; h = H; }   // always one page: shrink to fit if ever taller than A4
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (W - w) / 2, 0, w, h);
+    const name = read().clientName;
+    return new File([pdf.output("blob")], `${name ? "הסכם צילום - " + name : "הסכם צילום"}.pdf`, { type: "application/pdf" });
+  } finally { host.remove(); }
+}
+function download(file) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function share(file) {
+  try { await navigator.share({ files: [file], title: file.name.replace(".pdf", "") }); readyFile = null; setBtns("הפקת PDF"); }
+  catch (e) {
+    if (e.name === "AbortError") { readyFile = null; setBtns("הפקת PDF"); return; }   // closed the share menu
+    readyFile = file; setBtns("שיתוף הקובץ"); say("הקובץ מוכן. לחצו על \"שיתוף הקובץ\".", true);
+  }
+}
+
+pdfBtns.forEach(b => b.addEventListener("click", async () => {
+  if (embedded) { say("בתצוגה הזו אי אפשר להפיק PDF. פתחו את הקישור kfirs97.github.io/sociallir-contract"); return; }
+  if (readyFile) return share(readyFile);
+  if (!window.html2canvas || !window.jspdf) { say("רכיב יצירת ה-PDF לא נטען. בדקו חיבור לאינטרנט ורעננו."); return; }
+  setBtns("מכין PDF…", true);
+  try {
+    const file = await buildPdf();
+    if (isPhone && navigator.canShare && navigator.canShare({ files: [file] })) { setBtns("הפקת PDF"); await share(file); }
+    else { download(file); setBtns("הפקת PDF"); say(`נשמר: ${file.name}`, true); }
+  } catch (e) { console.error(e); setBtns("הפקת PDF"); say("יצירת ה-PDF נכשלה. נסו את \"הדפסה רגילה\"."); }
+}));
+document.addEventListener("input", () => { if (readyFile) { readyFile = null; setBtns("הפקת PDF"); } });
+
+$("#btnPrint").addEventListener("click", () => {
   const name = read().clientName;
   document.title = name ? `הסכם צילום - ${name}` : "הסכם צילום";   // becomes the PDF file name
   window.print();
-}));
+});
 
 $("#deposit").value = BIZ.deposit;
 applyPrice();
