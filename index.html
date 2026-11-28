@@ -131,13 +131,13 @@ select.native { display: none; }
   .s-title { font-size: 21px; }
 }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 0; }   /* no margin = no browser URL/date header */
   body { background: #fff; }
   .panel, .mbar { display: none !important; }
   .grid { height: auto; }
   .grid { display: block; min-height: 0; }
-  .preview { padding: 0; background: none; overflow: visible; }
-  .sheet { box-shadow: none; width: 100%; padding: 0; font-size: 13.5px; }
+  .preview { display: block !important; padding: 0; background: none; overflow: visible; }
+  .sheet { box-shadow: none; width: 100%; padding: 12mm 14mm; font-size: 13.5px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
@@ -318,6 +318,7 @@ function render() {
   <div class="s-close">${esc(b.closing)}</div>`;
 
   $("#otherWrap").hidden = a.eventType !== "אחר";
+  document.title = a.clientName ? `הסכם צילום - ${a.clientName}` : "מחולל הסכמי צילום";   // becomes the PDF file name
   $("#sumTotal").textContent = money(total); $("#sumDep").textContent = money(num(a.deposit)); $("#sumDue").textContent = money(balance);
   syncChips();
 
@@ -374,7 +375,6 @@ document.querySelectorAll('[data-act="pdf"]').forEach(b => b.addEventListener("c
   const name = read().clientName;
   document.title = name ? `הסכם צילום - ${name}` : "הסכם צילום";   // becomes the PDF file name
   window.print();
-  setTimeout(() => (document.title = "מחולל הסכמי צילום"), 1000);
 }));
 
 $("#deposit").value = BIZ.deposit;
